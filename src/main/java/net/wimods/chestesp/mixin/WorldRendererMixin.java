@@ -7,7 +7,6 @@
  */
 package net.wimods.chestesp.mixin;
 
-import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -27,12 +26,12 @@ public abstract class WorldRendererMixin
 	implements ResourceManagerReloadListener, AutoCloseable
 {
 	@Inject(
-		method = "render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Lorg/joml/Vector4f;ZZ)V",
+		method = "render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Z)V",
 		at = @At("RETURN"))
 	private void onRender(GraphicsResourceAllocator allocator,
 		boolean renderOutline, CameraRenderState cameraState,
-		GpuBufferSlice terrainFog, Vector4f fogColor, boolean shouldRenderSky,
-		boolean consistentDepthRequired, CallbackInfo ci)
+		GpuBufferSlice terrainFog, boolean consistentDepthRequired,
+		CallbackInfo ci)
 	{
 		PoseStack matrixStack = new PoseStack();
 		matrixStack.mulPose(cameraState.viewRotationMatrix);
