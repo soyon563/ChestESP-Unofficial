@@ -18,6 +18,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.commands.RenderPass;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
@@ -79,8 +80,9 @@ public final class WiModsBufferSource
 		
 		RenderTarget target =
 			Minecraft.getInstance().gameRenderer.mainRenderTarget();
-		try(RenderPass renderPass = RenderSystem.getDevice()
-			.createCommandEncoder().createRenderPass(() -> "ChestESP",
+		try(RenderPass renderPass =
+			RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+				() -> "ChestESP", RenderPassLayouts.COLOR_DEPTH,
 				target.getColorTextureView(), Optional.empty(),
 				target.getDepthTextureView(), OptionalDouble.empty()))
 		{

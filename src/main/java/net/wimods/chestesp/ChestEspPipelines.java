@@ -9,62 +9,83 @@ package net.wimods.chestesp;
 
 import java.util.Optional;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline.Snippet;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 public enum ChestEspPipelines
 {
 	;
 	
-	/** Uses Minecraft's 26.3 line shaders with translucent blending. */
-	public static final Snippet LINES_SNIPPET = RenderPipeline
-		.builder(RenderPipelines.LINES_SNIPPET)
-		.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-		.withCull(false)
-		.withVertexBinding(0,
-			DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH)
-		.withPrimitiveTopology(PrimitiveTopology.LINES).buildSnippet();
-	
 	/**
 	 * Based on the vanilla line pipeline, with depth testing enabled.
 	 */
-	public static final RenderPipeline DEPTH_TEST_LINES =
-		RenderPipelines.register(RenderPipeline.builder(LINES_SNIPPET)
-			.withLocation(
-				Identifier.parse("chestesp:pipeline/depth_test_lines"))
-			.withDepthStencilState(DepthStencilState.DEFAULT).build());
+	public static final RenderPipeline DEPTH_TEST_LINES = createLinePipeline(
+		"depth_test_lines", Optional.of(DepthStencilState.DEFAULT));
 	
 	/**
 	 * Based on the vanilla line pipeline, with depth testing disabled.
 	 */
 	public static final RenderPipeline ESP_LINES =
-		RenderPipelines.register(RenderPipeline.builder(LINES_SNIPPET)
-			.withLocation(Identifier.parse("chestesp:pipeline/esp_lines"))
-			.withDepthStencilState(Optional.empty()).build());
+		createLinePipeline("esp_lines", Optional.empty());
 	
 	/**
 	 * Similar to the DEBUG_QUADS ShaderPipeline, but with culling enabled.
 	 */
-	public static final RenderPipeline QUADS = RenderPipelines
-		.register(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-			.withLocation(Identifier.parse("chestesp:pipeline/quads"))
-			.withDepthStencilState(DepthStencilState.DEFAULT).withCull(true)
-			.build());
+	public static final RenderPipeline QUADS =
+		createQuadPipeline("quads", Optional.of(DepthStencilState.DEFAULT));
 	
 	/**
 	 * Similar to the DEBUG_QUADS ShaderPipeline, but with culling enabled
 	 * and no depth test.
 	 */
-	public static final RenderPipeline ESP_QUADS = RenderPipelines
-		.register(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-			.withLocation(Identifier.parse("chestesp:pipeline/esp_quads"))
-			.withDepthStencilState(Optional.empty()).withCull(true).build());
+	public static final RenderPipeline ESP_QUADS =
+		createQuadPipeline("esp_quads", Optional.empty());
+	
+	private static RenderPipeline createLinePipeline(String name,
+		Optional<DepthStencilState> depthStencilState)
+	{
+		return RenderPipelines.dynamicPipeline(name, "chestesp", key -> {
+			return RenderPipeline.builder()
+				.withBindGroupLayout(BindGroupLayouts.GLOBALS)
+				.withBindGroupLayout(BindGroupLayouts.PROJECTION)
+				.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+				.withBindGroupLayout(BindGroupLayouts.FOG)
+				.withLocation(Identifier.parse("chestesp:pipeline/" + key))
+				.withVertexShader("core/rendertype_lines")
+				.withFragmentShader("core/rendertype_lines")
+				.withColorTargetState(
+					new ColorTargetState(BlendFunction.TRANSLUCENT))
+				.withDepthStencilState(depthStencilState).withCull(false)
+				.withVertexBinding(0,
+					DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH)
+				.withPrimitiveTopology(PrimitiveTopology.LINES).build();
+		});
+	}
+	
+	private static RenderPipeline createQuadPipeline(String name,
+		Optional<DepthStencilState> depthStencilState)
+	{
+		return RenderPipelines.dynamicPipeline(name, "chestesp", key -> {
+			return RenderPipeline.builder()
+				.withBindGroupLayout(BindGroupLayouts.GLOBALS)
+				.withBindGroupLayout(BindGroupLayouts.PROJECTION)
+				.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+				.withLocation(Identifier.parse("chestesp:pipeline/" + key))
+				.withVertexShader("core/position_color")
+				.withFragmentShader("core/position_color")
+				.withColorTargetState(
+					new ColorTargetState(BlendFunction.TRANSLUCENT))
+				.withDepthStencilState(depthStencilState).withCull(true)
+				.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+				.withPrimitiveTopology(PrimitiveTopology.QUADS).build();
+		});
+	}
 }
