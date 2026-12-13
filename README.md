@@ -1,6 +1,6 @@
 # ChestESP (Unofficial 26.4 Port)
 
-[![Java CI with Gradle](https://github.com/soyon563/ChestESP-26.3-Unofficial/actions/workflows/gradle.yml/badge.svg)](https://github.com/soyon563/ChestESP-26.3-Unofficial/actions/workflows/gradle.yml)
+[![Java CI with Gradle](https://github.com/soyon563/ChestESP-Unofficial/actions/workflows/gradle.yml/badge.svg)](https://github.com/soyon563/ChestESP-Unofficial/actions/workflows/gradle.yml)
 
 ChestESP highlights nearby storage containers so they remain visible through walls.
 
