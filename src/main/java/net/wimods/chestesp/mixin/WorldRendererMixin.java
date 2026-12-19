@@ -7,41 +7,47 @@
  */
 package net.wimods.chestesp.mixin;
 
-import org.joml.Matrix4fc;
-import org.joml.Vector4f;
+import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.wimods.chestesp.ChestEspMod;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
-import net.wimods.chestesp.ChestEspMod;
-
 @Mixin(LevelRenderer.class)
 public abstract class WorldRendererMixin
-	implements ResourceManagerReloadListener, AutoCloseable
 {
-	@Inject(
-		method = "render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lorg/joml/Matrix4fc;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V",
-		at = @At("RETURN"))
-	private void onRender(GraphicsResourceAllocator allocator,
-		DeltaTracker tickCounter, boolean renderBlockOutline,
-		CameraRenderState cameraState, Matrix4fc positionMatrix,
-		GpuBufferSlice gpuBufferSlice, Vector4f vector4f,
-		boolean shouldRenderSky, CallbackInfo ci)
+	@Inject(method = "render", at = @At("HEAD"))
+	private void prepareRender(CallbackInfo ci)
 	{
-		PoseStack matrixStack = new PoseStack();
-		matrixStack.mulPose(positionMatrix);
-		float tickProgress = tickCounter.getGameTimeDeltaPartialTick(false);
 		ChestEspMod chestEsp = ChestEspMod.getInstance();
+		if(chestEsp == null || !chestEsp.isEnabled())
+			return;
 		
-		if(chestEsp != null && chestEsp.isEnabled())
-			chestEsp.onRender(matrixStack, tickProgress);
+		float partialTicks = Minecraft.getInstance().getDeltaTracker()
+			.getGameTimeDeltaPartialTick(false);
+		chestEsp.prepareRender(partialTicks);
+	}
+	
+	@Inject(method = "render", at = @At("TAIL"))
+	private void endRenderFrame(CallbackInfo ci)
+	{
+		ChestEspMod chestEsp = ChestEspMod.getInstance();
+		if(chestEsp != null)
+			chestEsp.endRenderFrame();
+	}
+	
+	@Inject(method = "executeSolid", at = @At("TAIL"))
+	private void onRender(CallbackInfo ci,
+		@Local(argsOnly = true) RenderPass renderPass)
+	{
+		ChestEspMod chestEsp = ChestEspMod.getInstance();
+		if(chestEsp == null || !chestEsp.isEnabled())
+			return;
+		
+		chestEsp.onRender(renderPass);
 	}
 }

@@ -20,15 +20,18 @@ public enum ChunkUtils
 	
 	private static final Minecraft MC = Minecraft.getInstance();
 	
-	public static Stream<BlockEntity> getLoadedBlockEntities()
+	public static Stream<BlockEntity> getLoadedBlockEntities(int maxDistance)
 	{
-		return getLoadedChunks()
+		return getLoadedChunks(maxDistance)
 			.flatMap(chunk -> chunk.getBlockEntities().values().stream());
 	}
 	
-	public static Stream<LevelChunk> getLoadedChunks()
+	private static Stream<LevelChunk> getLoadedChunks(int maxDistance)
 	{
-		int radius = Math.max(2, MC.options.getEffectiveRenderDistance()) + 3;
+		if(MC.level == null || MC.player == null)
+			return Stream.empty();
+		
+		int radius = (int)Math.ceil(maxDistance / 16.0) + 1;
 		int diameter = radius * 2 + 1;
 		
 		ChunkPos center = MC.player.chunkPosition();

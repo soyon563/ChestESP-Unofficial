@@ -20,7 +20,7 @@ import net.wimods.chestesp.ChestEspMod;
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin implements AutoCloseable
 {
-	@WrapOperation(method = "renderLevel(Lnet/minecraft/client/DeltaTracker;)V",
+	@WrapOperation(method = "renderLevel()V",
 		at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/renderer/GameRenderer;bobView(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V",
 			ordinal = 0))

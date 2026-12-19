@@ -12,6 +12,7 @@ import java.util.List;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.commands.RenderPass;
 
 import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -20,7 +21,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
  * Simple wrapper around {@link StagedVertexBuffer} to replace Minecraft's
  * {@code MultiBufferSource} which was removed in 26.2-snapshot-5.
  */
-public final class WiModsBufferSource
+public final class WiModsBufferSource implements AutoCloseable
 {
 	private final StagedVertexBuffer stagedBuffer = new StagedVertexBuffer(
 		() -> "WiModsBufferSource", RenderType.BIG_BUFFER_SIZE);
@@ -43,33 +44,39 @@ public final class WiModsBufferSource
 		return stagedBuffer.getVertexBuilder(draw);
 	}
 	
-	public void uploadAndDraw()
+	public void upload()
 	{
-		try
-		{
-			if(draws.isEmpty())
-				return;
-			
+		if(!draws.isEmpty())
 			stagedBuffer.upload();
-			
-			for(int i = 0; i < draws.size(); i++)
-				draw(drawTypes.get(i), draws.get(i));
-			
-			stagedBuffer.endDraw();
-			
-		}finally
-		{
-			draws.clear();
-			drawTypes.clear();
-			stagedBuffer.close();
-		}
 	}
 	
-	private void draw(RenderType type, StagedVertexBuffer.Draw draw)
+	public void draw(RenderPass renderPass)
+	{
+		for(int i = 0; i < draws.size(); i++)
+			draw(drawTypes.get(i), draws.get(i), renderPass);
+	}
+	
+	public void endFrame()
+	{
+		draws.clear();
+		drawTypes.clear();
+		stagedBuffer.endFrame();
+	}
+	
+	@Override
+	public void close()
+	{
+		draws.clear();
+		drawTypes.clear();
+		stagedBuffer.close();
+	}
+	
+	private void draw(RenderType type, StagedVertexBuffer.Draw draw,
+		RenderPass renderPass)
 	{
 		StagedVertexBuffer.ExecuteInfo info = stagedBuffer.getExecuteInfo(draw);
 		
 		if(info != null)
-			type.prepare().drawFromBuffer(info);
+			type.prepare().drawFromBuffer(info, renderPass);
 	}
 }

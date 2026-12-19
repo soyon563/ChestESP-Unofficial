@@ -10,16 +10,10 @@ package net.wimods.chestesp.util;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.List;
-
-import org.joml.Vector3f;
-import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
-import net.wimods.chestesp.ChestEspRenderLayers;
 
 public enum RenderUtils
 {
@@ -27,100 +21,70 @@ public enum RenderUtils
 	
 	private static final Minecraft MC = Minecraft.getInstance();
 	
-	public static Vec3 getCameraPos()
+	public static void getTracerOrigin(float partialTicks, float[] result)
 	{
-		Camera camera = MC.gameRenderer.mainCamera();
-		if(camera == null)
-			return Vec3.ZERO;
+		float yaw = MC.player.getViewYRot(partialTicks);
+		float pitch = MC.player.getViewXRot(partialTicks);
+		float adjustedYaw = -Mth.wrapDegrees(yaw) * Mth.DEG_TO_RAD - Mth.PI;
+		float cosYaw = Mth.cos(adjustedYaw);
+		float sinYaw = Mth.sin(adjustedYaw);
+		float adjustedPitch = -Mth.wrapDegrees(pitch) * Mth.DEG_TO_RAD;
+		float nCosPitch = -Mth.cos(adjustedPitch);
+		float sinPitch = Mth.sin(adjustedPitch);
+		float scale =
+			MC.options.getCameraType() == CameraType.THIRD_PERSON_FRONT ? -10
+				: 10;
 		
-		return camera.position();
-	}
-	
-	private static Vec3 getTracerOrigin(float partialTicks)
-	{
-		Vec3 start = RotationUtils.getClientLookVec(partialTicks).scale(10);
-		if(MC.options.getCameraType() == CameraType.THIRD_PERSON_FRONT)
-			start = start.reverse();
-		
-		return start;
-	}
-	
-	public static void drawTracers(PoseStack matrices, float partialTicks,
-		List<Vec3> ends, int color, boolean depthTest)
-	{
-		WiModsBufferSource bs = new WiModsBufferSource();
-		RenderType layer = ChestEspRenderLayers.getLines(depthTest);
-		VertexConsumer buffer = bs.getBuffer(layer);
-		
-		Vec3 start = getTracerOrigin(partialTicks);
-		Vec3 offset = getCameraPos().reverse();
-		for(Vec3 end : ends)
-			drawLine(matrices, buffer, start, end.add(offset), color);
-		
-		bs.uploadAndDraw();
+		result[0] = sinYaw * nCosPitch * scale;
+		result[1] = sinPitch * scale;
+		result[2] = cosYaw * nCosPitch * scale;
 	}
 	
 	public static void drawLine(PoseStack matrices, VertexConsumer buffer,
-		Vec3 start, Vec3 end, int color)
-	{
-		Pose entry = matrices.last();
-		float x1 = (float)start.x;
-		float y1 = (float)start.y;
-		float z1 = (float)start.z;
-		float x2 = (float)end.x;
-		float y2 = (float)end.y;
-		float z2 = (float)end.z;
-		drawLine(entry, buffer, x1, y1, z1, x2, y2, z2, color);
-	}
-	
-	public static void drawLine(PoseStack.Pose entry, VertexConsumer buffer,
 		float x1, float y1, float z1, float x2, float y2, float z2, int color)
 	{
-		Vector3f normal = new Vector3f(x2, y2, z2).sub(x1, y1, z1).normalize();
+		Pose entry = matrices.last();
+		float dx = x2 - x1;
+		float dy = y2 - y1;
+		float dz = z2 - z1;
+		float length = Mth.sqrt(dx * dx + dy * dy + dz * dz);
+		if(length == 0)
+			return;
+		
+		float normalX = dx / length;
+		float normalY = dy / length;
+		float normalZ = dz / length;
 		buffer.addVertex(entry, x1, y1, z1).setColor(color)
-			.setNormal(entry, normal).setLineWidth(2);
+			.setNormal(entry, normalX, normalY, normalZ).setLineWidth(2);
 		
 		// If the line goes through the screen, add another vertex there. This
 		// works around a bug in Minecraft's line shader.
-		float t = new Vector3f(x1, y1, z1).negate().dot(normal);
-		float length = new Vector3f(x2, y2, z2).sub(x1, y1, z1).length();
+		float t = -(x1 * normalX + y1 * normalY + z1 * normalZ);
 		if(t > 0 && t < length)
 		{
-			Vector3f closeToCam = new Vector3f(normal).mul(t).add(x1, y1, z1);
-			buffer.addVertex(entry, closeToCam).setColor(color)
-				.setNormal(entry, normal).setLineWidth(2);
-			buffer.addVertex(entry, closeToCam).setColor(color)
-				.setNormal(entry, normal).setLineWidth(2);
+			float closeX = normalX * t + x1;
+			float closeY = normalY * t + y1;
+			float closeZ = normalZ * t + z1;
+			buffer.addVertex(entry, closeX, closeY, closeZ).setColor(color)
+				.setNormal(entry, normalX, normalY, normalZ).setLineWidth(2);
+			buffer.addVertex(entry, closeX, closeY, closeZ).setColor(color)
+				.setNormal(entry, normalX, normalY, normalZ).setLineWidth(2);
 		}
 		
 		buffer.addVertex(entry, x2, y2, z2).setColor(color)
-			.setNormal(entry, normal).setLineWidth(2);
-	}
-	
-	public static void drawSolidBoxes(PoseStack matrices, List<AABB> boxes,
-		int color, boolean depthTest)
-	{
-		WiModsBufferSource bs = new WiModsBufferSource();
-		RenderType layer = ChestEspRenderLayers.getQuads(depthTest);
-		VertexConsumer buffer = bs.getBuffer(layer);
-		
-		Vec3 camOffset = getCameraPos().reverse();
-		for(AABB box : boxes)
-			drawSolidBox(matrices, buffer, box.move(camOffset), color);
-		
-		bs.uploadAndDraw();
+			.setNormal(entry, normalX, normalY, normalZ).setLineWidth(2);
 	}
 	
 	public static void drawSolidBox(PoseStack matrices, VertexConsumer buffer,
-		AABB box, int color)
+		AABB box, double offsetX, double offsetY, double offsetZ, int color)
 	{
 		PoseStack.Pose entry = matrices.last();
-		float x1 = (float)box.minX;
-		float y1 = (float)box.minY;
-		float z1 = (float)box.minZ;
-		float x2 = (float)box.maxX;
-		float y2 = (float)box.maxY;
-		float z2 = (float)box.maxZ;
+		float x1 = (float)(box.minX + offsetX);
+		float y1 = (float)(box.minY + offsetY);
+		float z1 = (float)(box.minZ + offsetZ);
+		float x2 = (float)(box.maxX + offsetX);
+		float y2 = (float)(box.maxY + offsetY);
+		float z2 = (float)(box.maxZ + offsetZ);
 		
 		buffer.addVertex(entry, x1, y1, z1).setColor(color);
 		buffer.addVertex(entry, x2, y1, z1).setColor(color);
@@ -151,32 +115,19 @@ public enum RenderUtils
 		buffer.addVertex(entry, x1, y1, z2).setColor(color);
 		buffer.addVertex(entry, x1, y2, z2).setColor(color);
 		buffer.addVertex(entry, x1, y2, z1).setColor(color);
-	}
-	
-	public static void drawOutlinedBoxes(PoseStack matrices, List<AABB> boxes,
-		int color, boolean depthTest)
-	{
-		WiModsBufferSource bs = new WiModsBufferSource();
-		RenderType layer = ChestEspRenderLayers.getLines(depthTest);
-		VertexConsumer buffer = bs.getBuffer(layer);
-		
-		Vec3 camOffset = getCameraPos().reverse();
-		for(AABB box : boxes)
-			drawOutlinedBox(matrices, buffer, box.move(camOffset), color);
-		
-		bs.uploadAndDraw();
 	}
 	
 	public static void drawOutlinedBox(PoseStack matrices,
-		VertexConsumer buffer, AABB box, int color)
+		VertexConsumer buffer, AABB box, double offsetX, double offsetY,
+		double offsetZ, int color)
 	{
 		PoseStack.Pose entry = matrices.last();
-		float x1 = (float)box.minX;
-		float y1 = (float)box.minY;
-		float z1 = (float)box.minZ;
-		float x2 = (float)box.maxX;
-		float y2 = (float)box.maxY;
-		float z2 = (float)box.maxZ;
+		float x1 = (float)(box.minX + offsetX);
+		float y1 = (float)(box.minY + offsetY);
+		float z1 = (float)(box.minZ + offsetZ);
+		float x2 = (float)(box.maxX + offsetX);
+		float y2 = (float)(box.maxY + offsetY);
+		float z2 = (float)(box.maxZ + offsetZ);
 		
 		// bottom lines
 		buffer.addVertex(entry, x1, y1, z1).setColor(color)

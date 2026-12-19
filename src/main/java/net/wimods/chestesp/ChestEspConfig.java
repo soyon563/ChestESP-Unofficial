@@ -22,6 +22,10 @@ public final class ChestEspConfig implements ConfigData
 	@ConfigEntry.Gui.Tooltip
 	public ChestEspStyle style = ChestEspStyle.BOXES;
 	
+	@ConfigEntry.BoundedDiscrete(min = 8, max = 256)
+	@ConfigEntry.Gui.Tooltip
+	public int render_distance = 96;
+	
 	public boolean include_basic_chests = true;
 	
 	@ConfigEntry.ColorPicker

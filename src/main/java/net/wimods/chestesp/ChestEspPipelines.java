@@ -8,67 +8,82 @@
 package net.wimods.chestesp;
 
 import java.util.Optional;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
 
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.PipelineCache;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.pipeline.RenderPipeline.Snippet;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 public enum ChestEspPipelines
 {
 	;
 	
-	/**
-	 * Similar to the RENDERTYPE_LINES Snippet, but without fog.
-	 */
-	public static final Snippet FOGLESS_LINES_SNIPPET = RenderPipeline
-		.builder(RenderPipelines.LINES_SNIPPET)
-		.withVertexShader(Identifier.parse("chestesp:core/fogless_lines"))
-		.withFragmentShader(Identifier.parse("chestesp:core/fogless_lines"))
-		.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-		.withCull(false)
-		.withVertexBinding(0,
-			DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH)
-		.withPrimitiveTopology(PrimitiveTopology.LINES).buildSnippet();
+	private static final RenderPipeline.Snippet FOGLESS_LINES_SNIPPET =
+		RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+			.withBindGroupLayout(BindGroupLayouts.PROJECTION)
+			.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+			.withVertexShader(Identifier.parse("chestesp:core/fogless_lines"))
+			.withFragmentShader(Identifier.parse("chestesp:core/fogless_lines"))
+			.withColorTargetState(
+				new ColorTargetState(BlendFunction.TRANSLUCENT))
+			.withCull(false)
+			.withVertexBinding(0,
+				DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH)
+			.withPrimitiveTopology(PrimitiveTopology.LINES).buildSnippet();
 	
-	/**
-	 * Similar to the LINES ShaderPipeline, but with no fog.
-	 */
-	public static final RenderPipeline DEPTH_TEST_LINES =
-		RenderPipelines.register(RenderPipeline.builder(FOGLESS_LINES_SNIPPET)
-			.withLocation(
-				Identifier.parse("chestesp:pipeline/depth_test_lines"))
-			.withDepthStencilState(DepthStencilState.DEFAULT).build());
+	public static final RenderPipeline DEPTH_TEST_LINES = RenderPipeline
+		.builder(FOGLESS_LINES_SNIPPET)
+		.withLocation(Identifier.parse("chestesp:pipeline/depth_test_lines"))
+		.withDepthStencilState(DepthStencilState.DEFAULT).build();
 	
-	/**
-	 * Similar to the LINES ShaderPipeline, but with no depth test or fog.
-	 */
 	public static final RenderPipeline ESP_LINES =
-		RenderPipelines.register(RenderPipeline.builder(FOGLESS_LINES_SNIPPET)
+		RenderPipeline.builder(FOGLESS_LINES_SNIPPET)
 			.withLocation(Identifier.parse("chestesp:pipeline/esp_lines"))
-			.withDepthStencilState(Optional.empty()).build());
+			.withDepthStencilState(Optional.empty()).build();
 	
-	/**
-	 * Similar to the DEBUG_QUADS ShaderPipeline, but with culling enabled.
-	 */
-	public static final RenderPipeline QUADS = RenderPipelines
-		.register(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+	private static final RenderPipeline.Snippet QUADS_SNIPPET = RenderPipeline
+		.builder(RenderPipelines.GLOBALS_SNIPPET)
+		.withBindGroupLayout(BindGroupLayouts.PROJECTION)
+		.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+		.withVertexShader(Identifier.parse("minecraft:core/position_color"))
+		.withFragmentShader(Identifier.parse("minecraft:core/position_color"))
+		.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+		.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+		.withPrimitiveTopology(PrimitiveTopology.QUADS).buildSnippet();
+	
+	public static final RenderPipeline QUADS =
+		RenderPipeline.builder(QUADS_SNIPPET)
 			.withLocation(Identifier.parse("chestesp:pipeline/quads"))
 			.withDepthStencilState(DepthStencilState.DEFAULT).withCull(true)
-			.build());
+			.build();
 	
-	/**
-	 * Similar to the DEBUG_QUADS ShaderPipeline, but with culling enabled
-	 * and no depth test.
-	 */
-	public static final RenderPipeline ESP_QUADS = RenderPipelines
-		.register(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+	public static final RenderPipeline ESP_QUADS =
+		RenderPipeline.builder(QUADS_SNIPPET)
 			.withLocation(Identifier.parse("chestesp:pipeline/esp_quads"))
-			.withDepthStencilState(Optional.empty()).withCull(true).build());
+			.withDepthStencilState(Optional.empty()).withCull(true).build();
+	
+	public static Stream<PipelineCache.Key> pipelinesToPrecompile()
+	{
+		List<PipelineCache.Key> pipelines = new ArrayList<>();
+		RenderPipelines.precompiledDynamic(pipelines, DEPTH_TEST_LINES,
+			RenderPassLayouts.COLOR_DEPTH);
+		RenderPipelines.precompiledDynamic(pipelines, ESP_LINES,
+			RenderPassLayouts.COLOR_DEPTH);
+		RenderPipelines.precompiledDynamic(pipelines, QUADS,
+			RenderPassLayouts.COLOR_DEPTH);
+		RenderPipelines.precompiledDynamic(pipelines, ESP_QUADS,
+			RenderPassLayouts.COLOR_DEPTH);
+		return pipelines.stream();
+	}
 }

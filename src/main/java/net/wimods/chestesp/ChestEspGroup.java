@@ -62,4 +62,14 @@ public abstract class ChestEspGroup
 	{
 		return Collections.unmodifiableList(boxes);
 	}
+	
+	public final int getBoxCount()
+	{
+		return boxes.size();
+	}
+	
+	public final AABB getBox(int index)
+	{
+		return boxes.get(index);
+	}
 }

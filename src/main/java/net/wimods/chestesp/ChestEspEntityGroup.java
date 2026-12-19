@@ -11,7 +11,6 @@ import java.util.ArrayList;
 
 import me.shedaniel.autoconfig.ConfigHolder;
 import net.minecraft.world.entity.Entity;
-import net.wimods.chestesp.util.EntityUtils;
 
 public abstract class ChestEspEntityGroup extends ChestEspGroup
 {
@@ -40,11 +39,16 @@ public abstract class ChestEspEntityGroup extends ChestEspGroup
 		super.clear();
 	}
 	
-	public void updateBoxes(float partialTicks)
+	public void updateBoxes()
 	{
 		boxes.clear();
 		
 		for(Entity e : entities)
-			boxes.add(EntityUtils.getLerpedBox(e, partialTicks));
+			boxes.add(e.getBoundingBox());
+	}
+	
+	public Entity getEntity(int index)
+	{
+		return entities.get(index);
 	}
 }

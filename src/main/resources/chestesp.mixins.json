@@ -4,8 +4,8 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [],
   "client": [
-    "ClientPlayerEntityMixin",
     "GameRendererMixin",
+    "RenderPipelinesMixin",
     "WorldRendererMixin"
   ],
   "injectors": {

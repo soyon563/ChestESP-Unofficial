@@ -75,7 +75,7 @@ public final class ChestEspRenderingTest extends SingleplayerTest
 		removeVehicles(vehicles);
 		setBlocksAndWait(
 			blocks -> blocks.fill(-5, -59, 6, 5, -53, 7, Blocks.AIR));
-		context.waitTick();// to trigger ChestEspMod.onUpdate()
+		context.waitTick();// to refresh cached containers
 	}
 	
 	private List<Entity> buildTestRig()
@@ -123,7 +123,7 @@ public final class ChestEspRenderingTest extends SingleplayerTest
 				spawnEntity(EntityTypes.BAMBOO_CHEST_RAFT, -1, -59, 7, 180));
 		context.waitFor(mc -> vehicles.stream()
 			.allMatch(vehicle -> mc.level.getEntity(vehicle.getId()) != null));
-		context.waitTick();// to trigger ChestEspMod.onUpdate()
+		context.waitTick();// to refresh cached containers
 		return vehicles;
 	}
 	

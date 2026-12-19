@@ -13,7 +13,6 @@ import java.awt.Color;
 import java.util.List;
 import java.util.function.Consumer;
 
-import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.MixinEnvironment;
@@ -27,6 +26,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldBuilder;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -64,8 +64,8 @@ public final class ChestESPTest implements FabricClientGameTest
 		LOGGER.info("Clicking mods button");
 		context.clickScreenButton("modmenu.title");
 		TestInput input = context.getInput();
-		input.pressKey(GLFW.GLFW_KEY_TAB);
-		input.pressKey(GLFW.GLFW_KEY_TAB);
+		input.pressKey(InputConstants.KEY_TAB);
+		input.pressKey(InputConstants.KEY_TAB);
 		if(IS_LOOTR_INSTALLED)
 			assertScreenshotEquals(context, "mod_menu",
 				"https://i.imgur.com/5vodehk.png");
@@ -74,8 +74,8 @@ public final class ChestESPTest implements FabricClientGameTest
 				"https://i.imgur.com/wrWnl5p.png");
 		
 		LOGGER.info("Clicking configure button");
-		input.pressKey(GLFW.GLFW_KEY_TAB);
-		input.pressKey(GLFW.GLFW_KEY_ENTER);
+		input.pressKey(InputConstants.KEY_TAB);
+		input.pressKey(InputConstants.KEY_RETURN);
 		assertScreenshotEquals(context, "cloth_config",
 			"https://i.imgur.com/MXdxdap.png");
 		
@@ -126,21 +126,21 @@ public final class ChestESPTest implements FabricClientGameTest
 			"https://i.imgur.com/i2Nr9is.png");
 		
 		LOGGER.info("Recording debug menu");
-		input.pressKey(GLFW.GLFW_KEY_F3);
+		input.pressKey(InputConstants.KEY_F3);
 		context.takeScreenshot("debug_menu");
-		input.pressKey(GLFW.GLFW_KEY_F3);
+		input.pressKey(InputConstants.KEY_F3);
 		
 		LOGGER.info("Opening inventory");
-		input.pressKey(GLFW.GLFW_KEY_E);
+		input.pressKey(InputConstants.KEY_E);
 		assertScreenshotEquals(context, "inventory",
 			"https://i.imgur.com/GP74ZNS.png");
-		input.pressKey(GLFW.GLFW_KEY_ESCAPE);
+		input.pressKey(InputConstants.KEY_ESCAPE);
 		
 		LOGGER.info("Opening game menu");
-		input.pressKey(GLFW.GLFW_KEY_ESCAPE);
+		input.pressKey(InputConstants.KEY_ESCAPE);
 		assertScreenshotEquals(context, "game_menu",
 			"https://i.imgur.com/CYqSTU3.png");
-		input.pressKey(GLFW.GLFW_KEY_ESCAPE);
+		input.pressKey(InputConstants.KEY_ESCAPE);
 		
 		new ChestEspGroupTest(context, spContext).run();
 		new ChestEspRenderingTest(context, spContext).run();
